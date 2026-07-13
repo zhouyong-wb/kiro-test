@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "kiro-testing-brain": {
+      "url": "http://127.0.0.1:8090/mcp",
+      "disabled": false,
+      "autoApprove": ["save_test_workflow", "search_workflow_memory", "vote_workflow_memory"]
+    }
+  }
+}

@@ -1,0 +1,207 @@
+{
+  "version": "1.0.0",
+  "description": "Webull 测试工具知识库,用于智能意图识别和多步编排",
+  "tools": [
+    {
+      "name": "create_user",
+      "title": "创建用户",
+      "description": "创建新用户账号",
+      "url": "user/create",
+      "method": "POST",
+      "domain_tag": "user_team",
+      "aliases": ["创建用户", "注册用户", "新用户"],
+      "param_defaults": {
+        "password": "Aa123456",
+        "env": "pre"
+      },
+      "request_params": [
+        {
+          "name": "mobile",
+          "type": "string",
+          "required": true,
+          "description": "手机号"
+        },
+        {
+          "name": "password",
+          "type": "string",
+          "required": false,
+          "description": "密码,默认 Aa123456"
+        },
+        {
+          "name": "env",
+          "type": "string",
+          "required": false,
+          "description": "环境,默认 pre"
+        }
+      ],
+      "response_params": [
+        {
+          "name": "userId",
+          "type": "string",
+          "description": "用户 ID"
+        }
+      ],
+      "pre_steps": [],
+      "warn_before_execute": false
+    },
+    {
+      "name": "create_broker_account",
+      "title": "创建券商账号",
+      "description": "为用户创建券商账号",
+      "url": "account/createBrokerAccount",
+      "method": "POST",
+      "domain_tag": "account_team",
+      "aliases": ["创建券商账号", "开户", "证券账户"],
+      "param_defaults": {
+        "brokerId": "1001",
+        "accountType": "normal"
+      },
+      "request_params": [
+        {
+          "name": "userId",
+          "type": "string",
+          "required": true,
+          "description": "用户 ID"
+        },
+        {
+          "name": "brokerId",
+          "type": "string",
+          "required": false,
+          "description": "券商 ID,默认 1001"
+        },
+        {
+          "name": "accountType",
+          "type": "string",
+          "required": false,
+          "description": "账号类型,默认 normal"
+        }
+      ],
+      "response_params": [
+        {
+          "name": "brokerAccountId",
+          "type": "string",
+          "description": "券商账号 ID"
+        }
+      ],
+      "pre_steps": [
+        {
+          "condition": "userId 未提供且需要创建新用户",
+          "tool": "create_user",
+          "extract": "userId"
+        }
+      ],
+      "warn_before_execute": false
+    },
+    {
+      "name": "create_order",
+      "title": "创建订单",
+      "description": "为用户创建交易订单",
+      "url": "order/create",
+      "method": "POST",
+      "domain_tag": "order_team",
+      "aliases": ["创建订单", "下单", "交易"],
+      "param_defaults": {
+        "orderType": "market",
+        "quantity": 100
+      },
+      "request_params": [
+        {
+          "name": "userId",
+          "type": "string",
+          "required": true,
+          "description": "用户 ID"
+        },
+        {
+          "name": "brokerAccountId",
+          "type": "string",
+          "required": true,
+          "description": "券商账号 ID"
+        },
+        {
+          "name": "stockCode",
+          "type": "string",
+          "required": true,
+          "description": "股票代码"
+        },
+        {
+          "name": "orderType",
+          "type": "string",
+          "required": false,
+          "description": "订单类型,默认 market"
+        },
+        {
+          "name": "quantity",
+          "type": "integer",
+          "required": false,
+          "description": "数量,默认 100"
+        }
+      ],
+      "response_params": [
+        {
+          "name": "orderId",
+          "type": "string",
+          "description": "订单 ID"
+        }
+      ],
+      "pre_steps": [
+        {
+          "condition": "userId 未提供",
+          "tool": "create_user",
+          "extract": "userId"
+        },
+        {
+          "condition": "brokerAccountId 未提供",
+          "tool": "create_broker_account",
+          "extract": "brokerAccountId"
+        }
+      ],
+      "warn_before_execute": true
+    }
+  ],
+  "_orchestration_templates": [
+    {
+      "name": "完整开户流程",
+      "description": "创建用户并同时创建券商账号",
+      "domain_tag": "account_team",
+      "aliases": ["开户", "开户流程", "新用户开户"],
+      "steps": [
+        {
+          "step_name": "创建用户",
+          "tool": "create_user",
+          "extract_output": ["userId"]
+        },
+        {
+          "step_name": "创建券商账号",
+          "tool": "create_broker_account",
+          "dependencies": ["userId"],
+          "extract_output": ["brokerAccountId"]
+        }
+      ]
+    },
+    {
+      "name": "快速下单流程",
+      "description": "创建用户→开户→下单,完整交易流程",
+      "domain_tag": "order_team",
+      "aliases": ["下单", "快速下单", "交易流程"],
+      "steps": [
+        {
+          "step_name": "创建用户",
+          "tool": "create_user",
+          "extract_output": ["userId"]
+        },
+        {
+          "step_name": "创建券商账号",
+          "tool": "create_broker_account",
+          "dependencies": ["userId"],
+          "extract_output": ["brokerAccountId"]
+        },
+        {
+          "step_name": "创建订单",
+          "tool": "create_order",
+          "dependencies": ["userId", "brokerAccountId"],
+          "extract_output": ["orderId"]
+        }
+      ]
+    }
+  ]
+}
